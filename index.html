@@ -157,7 +157,7 @@
   <div class="small" style="margin-top:6px">
     Pasek ΔE: lewa połowa wzorzec, prawa połowa pomiar. Odchylenia = pomiar − wzorzec.
     ΔE powyżej 0,8 wyświetlane na czerwono.<br>
-    Tolerancje: ΔL ±1,5, Δa ±0,5, Δb ±0,5. Wartości poza nimi wyświetlane na czerwono.
+    Tolerancje: ΔL ±1,0, Δa ±0,5, Δb ±0,5. Wartości poza nimi wyświetlane na czerwono.
   </div>
 </div>
 <div id="multiBlock" hidden>
@@ -198,7 +198,7 @@ const fmt = (x, d = 2) => (x >= 0 ? '+' : '') + x.toFixed(d);
 const ADD = '__add__';
 const DE_LIMIT = 0.8;
 // Tolerancje dla odchyleń: wartość poza zakresem jest wyświetlana na czerwono
-const TOL = { L: 1.5, a: 0.5, b: 0.5 };
+const TOL = { L: 1.0, a: 0.5, b: 0.5 };
 const outOfTol = (axis, v) => Math.round(Math.abs(v) * 100) > Math.round(TOL[axis] * 100);
 
 // Wzory startowe z pliku targets_of_color.xlsm (39 pozycji, posortowane alfabetycznie).
@@ -426,6 +426,8 @@ $('okDel').onclick = () => {
 };
 
 // Zapis całego panelu do pliku JPG (wspólne dla pojedynczego pomiaru i Multi check)
+// Licznik zapisów w tej sesji: kolejny plik z tą samą nazwą dostaje kolejny numer (_01, _02, ...)
+const saveSeq = {};
 async function savePanel(btn, baseName) {
   const panel = btn.closest('section');
   if (!window.html2canvas) return alert('Nie udało się załadować modułu zapisu. Sprawdź połączenie z internetem.');
@@ -433,11 +435,13 @@ async function savePanel(btn, baseName) {
   try {
     const canvas = await html2canvas(panel, { backgroundColor: '#181818', scale: 2 });
     const name = String(baseName).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'pomiar';
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');   // z sekundami
+    saveSeq[name] = (saveSeq[name] || 0) + 1;
+    const seq = String(saveSeq[name]).padStart(2, '0');
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${name}_${stamp}.jpg`;
+      a.download = `${name}_${stamp}_${seq}.jpg`;
       document.body.appendChild(a);
       a.click();
       a.remove();
